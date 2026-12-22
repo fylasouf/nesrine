@@ -1,0 +1,140 @@
+package com.mindmirror.app
+
+import android.content.Context
+import android.content.Intent
+import android.media.MediaPlayer
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+object Player {
+    private var media: MediaPlayer? = null
+    var playing by mutableStateOf(false)
+        private set
+    var index by mutableIntStateOf(0)
+        private set
+
+    fun play(c: Context, songs: List<String>, i: Int) {
+        if (songs.isEmpty()) return
+        media?.release()
+        index = i.mod(songs.size)
+        media = try { MediaPlayer.create(c.applicationContext, Uri.parse(songs[index])) } catch (e: Exception) { null }
+        media?.setOnCompletionListener { play(c, songs, index + 1) }
+        media?.start()
+        playing = media != null
+    }
+
+    fun toggle(c: Context, songs: List<String>) {
+        val m = media ?: return play(c, songs, index)
+        if (m.isPlaying) m.pause() else m.start()
+        playing = m.isPlaying
+    }
+
+    fun pause() {
+        media?.pause()
+        playing = false
+    }
+}
+
+fun songName(c: Context, song: String): String = try {
+    c.contentResolver.query(Uri.parse(song), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+        if (it.moveToFirst()) it.getString(0).substringBeforeLast('.').replace('_', ' ') else null
+    } ?: "أغنية"
+} catch (e: Exception) { "أغنية" }
+
+@Composable
+fun Vinyl() {
+    var angle by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Player.playing) {
+        var last = withFrameMillis { it }
+        while (Player.playing) withFrameMillis { angle = (angle + (it - last) * 0.08f) % 360f; last = it }
+    }
+    Canvas(Modifier.size(180.dp).rotate(angle)) {
+        val r = size.minDimension / 2
+        drawCircle(Color(0xFF151318), r)
+        for (i in 1..6) drawCircle(Color(0xFF34303A), r * (0.55f + i * 0.06f), style = Stroke(1.dp.toPx()))
+        drawCircle(Color(0xFFFFC83D), r * 0.48f)
+        drawCircle(Color(0xFFD10868), r * 0.18f, center.copy(y = center.y - r * 0.27f))
+        drawCircle(Color.White, r * 0.05f)
+    }
+}
+
+@Composable
+fun MusicBox() {
+    val c = LocalContext.current
+    var songs by remember {
+        mutableStateOf(settings(c).getString("songs", "")!!.lines().filter { it.isNotBlank() })
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            uris.forEach { c.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            songs = uris.map { it.toString() }
+            settings(c).edit().putString("songs", songs.joinToString("\n")).apply()
+            Player.play(c, songs, 0)
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Vinyl()
+        Text(
+            if (songs.isEmpty()) "اختر أغانيك" else songName(c, songs[Player.index.mod(songs.size)]),
+            color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+        )
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { Player.play(c, songs, Player.index - 1) }) { Text("⏮", fontSize = 26.sp) }
+                TextButton(onClick = { Player.toggle(c, songs) }) { Text(if (Player.playing) "⏸" else "▶️", fontSize = 32.sp) }
+                TextButton(onClick = { Player.play(c, songs, Player.index + 1) }) { Text("⏭", fontSize = 26.sp) }
+                TextButton(onClick = { picker.launch(arrayOf("audio/*")) }) { Text("➕", fontSize = 24.sp) }
+            }
+        }
+    }
+}
+
+@Composable
+fun Pill(label: String, color: Color, left: Boolean, textColor: Color = Color.White, click: () -> Unit) {
+    val shape = if (left) RoundedCornerShape(topEnd = 60.dp, bottomEnd = 60.dp)
+        else RoundedCornerShape(topStart = 60.dp, bottomStart = 60.dp)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (left) Arrangement.Start else Arrangement.End) {
+        Box(
+            Modifier.fillMaxWidth(0.68f).height(92.dp).background(color, shape).clickable(onClick = click),
+            contentAlignment = Alignment.Center
+        ) { Text(label, color = textColor, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+    }
+}
+
+@Composable
+fun HomeScreen(open: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MusicBox()
+        Spacer(Modifier.height(12.dp))
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill("✍️ اكتب يومك", Color(0xFFD10868), true) { open(1) }
+                Pill("📖 يومياتي", Color(0xFFFFC83D), false, Color(0xFF2B1B00)) { open(2) }
+                Pill("🎯 أهدافي", Color(0xFFA507BC), true) { open(3) }
+                Pill("📊 إحصاءاتي", Color(0xFF3896F0), false) { open(5) }
+            }
+        }
+    }
+}
