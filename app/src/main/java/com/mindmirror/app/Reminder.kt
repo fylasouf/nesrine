@@ -39,14 +39,18 @@ class ReminderReceiver : BroadcastReceiver() {
         val open = PendingIntent.getActivity(c, 1, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         manager.notify(1, Notification.Builder(c, "daily")
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle("كيف كان يومك؟ 💜")
+            .setContentTitle("كيف كان يومك يا ${settings(c).getString("name", "")}؟ 💜")
             .setContentText("خذ دقيقة واكتب عنه")
             .setContentIntent(open).setAutoCancel(true).build())
     }
 }
 
 @Composable
-fun More(deleteAll: () -> Unit) {
+fun More(
+    name: String, accent: Int, animation: Boolean,
+    onName: (String) -> Unit, onAccent: (Int) -> Unit, onAnimation: (Boolean) -> Unit,
+    deleteAll: () -> Unit
+) {
     val c = LocalContext.current
     val s = remember { settings(c) }
     var on by remember { mutableStateOf(s.getBoolean("on", false)) }
@@ -74,8 +78,17 @@ fun More(deleteAll: () -> Unit) {
             }) { Text("الوقت: %02d:%02d".format(hour, minute)) }
         }
         Panel {
-            Text("💡 نصائح")
-            tips.forEach { Text(it) }
+            OutlinedTextField(name, onName, label = { Text("اسمك") })
+            Text("🎨 لون التطبيق")
+            accents.indices.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { i ->
+                        FilterChip(accent == i, { onAccent(i) }, { Text(accents[i].first, color = accents[i].second) }, Modifier.weight(1f))
+                    }
+                }
+            }
+            Text("💋 الأنميشن بعد الحفظ")
+            Switch(checked = animation, onCheckedChange = onAnimation)
         }
         Panel {
             Text("🔒 ملاحظاتك محفوظة على هاتفك فقط. التطبيق للتأمل وليس بديلاً عن المختص.")
