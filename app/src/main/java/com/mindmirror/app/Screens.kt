@@ -6,6 +6,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -17,10 +19,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
-val faces = listOf("1", "2", "3", "4", "5","6","7","8","9","10")
-val moods = listOf("فرحان", "كالم", "مقلق", "زعفان")
+val faces = listOf("😞", "🙁", "😐", "🙂", "😄")
+val moods = listOf("فرح", "هدوء", "تركيز", "قلق")
+val LocalTab = compositionLocalOf { 0 }
+val screenColors = listOf(
+    Color(0xFFD10868), Color(0xFFD10868), Color(0xFFFFC83D),
+    Color(0xFFA507BC), Color(0xFF2E9C7A), Color(0xFF3896F0)
+)
+
 @Composable
-fun Title(text: String) = Text(text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+fun Title(text: String) {
+    val tab = LocalTab.current
+    val shape: Shape = when (tab) {
+        1 -> RoundedCornerShape(bottomStart = 60.dp, topEnd = 8.dp)
+        2 -> RoundedCornerShape(50)
+        3 -> CutCornerShape(24.dp)
+        4 -> RoundedCornerShape(topStart = 60.dp, topEnd = 60.dp)
+        else -> RoundedCornerShape(topEnd = 50.dp, bottomStart = 50.dp)
+    }
+    Box(Modifier.fillMaxWidth().background(screenColors[tab], shape).padding(24.dp), contentAlignment = Alignment.Center) {
+        Text(text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+            color = if (tab == 2) Color(0xFF2B1B00) else Color.White)
+    }
+}
 
 @Composable
 fun Panel(content: @Composable ColumnScope.() -> Unit) {
