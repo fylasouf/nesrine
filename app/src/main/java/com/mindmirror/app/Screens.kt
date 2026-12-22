@@ -1,6 +1,10 @@
 package com.mindmirror.app
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -110,25 +114,45 @@ fun Journal(notes: List<Note>, delete: (Note) -> Unit) {
     }
 }
 
+val chartColors = listOf(Color(0xFFFFC83D), Color(0xFF2EBFA5), Color(0xFF3896F0), Color(0xFFD10868))
+
 fun LazyListScope.stats(notes: List<Note>) {
     item { Title("إحصاءاتي") }
     item {
         Panel {
-            Text("المزاج خلال آخر 7 أيام", fontWeight = FontWeight.Bold)
-            (0L..6L).forEach { back ->
-                val day = LocalDate.now().minusDays(back)
-                val list = notes.filter { it.date == day }
-                val value = if (list.isEmpty()) 0f else list.map { it.score }.average().toFloat()
-                Bar("${day.dayOfMonth}/${day.monthValue}", value / 5f, average(list))
+            Text("المزاج خلال آخر 7 أيام (من 5)", fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().height(180.dp), verticalAlignment = Alignment.Bottom) {
+                (6L downTo 0L).forEach { back ->
+                    val day = LocalDate.now().minusDays(back)
+                    val list = notes.filter { it.date == day }
+                    val value = if (list.isEmpty()) 0f else list.map { it.score }.average().toFloat()
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(if (value == 0f) "—" else "%.1f".format(value), fontSize = 11.sp)
+                        Box(Modifier.padding(horizontal = 6.dp).fillMaxWidth().height((value * 26 + 4).dp)
+                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)))
+                        Text("${day.dayOfMonth}/${day.monthValue}", fontSize = 11.sp)
+                    }
+                }
             }
         }
     }
     item {
         Panel {
             Text("توزيع المشاعر", fontWeight = FontWeight.Bold)
-            moods.forEachIndexed { i, name ->
-                val count = notes.count { it.mood == i }
-                Bar(name, count.toFloat() / maxOf(notes.size, 1), "$count")
+            if (notes.isEmpty()) Text("اكتب أول ملاحظة ليظهر الرسم")
+            else {
+                Canvas(Modifier.padding(20.dp).size(160.dp).align(Alignment.CenterHorizontally)) {
+                    var start = -90f
+                    chartColors.forEachIndexed { i, color ->
+                        val sweep = 360f * notes.count { it.mood == i } / notes.size
+                        drawArc(color, start, sweep, false, style = Stroke(30.dp.toPx()))
+                        start += sweep
+                    }
+                }
+                moods.forEachIndexed { i, name ->
+                    val percent = 100 * notes.count { it.mood == i } / notes.size
+                    Text("● $name: $percent%", color = chartColors[i])
+                }
             }
         }
     }
