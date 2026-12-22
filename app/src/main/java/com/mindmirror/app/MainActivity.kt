@@ -14,10 +14,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -48,6 +50,19 @@ fun palette(accent: Color, dark: Boolean): ColorScheme {
         background = tint(0.05f), surface = tint(0.05f),
         surfaceContainer = tint(0.10f), surfaceContainerHighest = Color.White,
         secondaryContainer = tint(0.22f), onSecondaryContainer = Color(0xFF1E1B26)
+    )
+}
+
+val lalezar = FontFamily(Font(R.font.lalezar))
+
+fun appType(): Typography {
+    val t = Typography()
+    fun TextStyle.f() = copy(fontFamily = lalezar)
+    return Typography(
+        headlineLarge = t.headlineLarge.f(), headlineMedium = t.headlineMedium.f(), headlineSmall = t.headlineSmall.f(),
+        titleLarge = t.titleLarge.f(), titleMedium = t.titleMedium.f(), titleSmall = t.titleSmall.f(),
+        bodyLarge = t.bodyLarge.f(), bodyMedium = t.bodyMedium.f(), bodySmall = t.bodySmall.f(),
+        labelLarge = t.labelLarge.f(), labelMedium = t.labelMedium.f(), labelSmall = t.labelSmall.f()
     )
 }
 
@@ -104,7 +119,7 @@ fun App() {
     }
 
     val tabs = listOf("🏠" to "الرئيسية", "✍️" to "اكتب", "📖" to "يومياتي", "🎯" to "أهدافي", "⚙️" to "المزيد")
-    MaterialTheme(colorScheme = palette(accents[accent].second, dark)) {
+    MaterialTheme(colorScheme = palette(accents[accent].second, dark), typography = appType()) {
     Scaffold(bottomBar = {
         NavigationBar {
             tabs.forEachIndexed { i, t ->
@@ -116,14 +131,19 @@ fun App() {
             }
         }
     }) { padding ->
-        key(tab) {
+        CompositionLocalProvider(LocalTab provides tab) { key(tab) {
             LazyColumn(
                 Modifier.fillMaxSize().padding(padding)
                     .background(
-                        if (tab == 0) Brush.verticalGradient(
-                            if (dark) listOf(Color(0xFF4A1F14), Color(0xFF4F1538), Color(0xFF1F2250))
-                            else listOf(Color(0xFF8E3B2A), Color(0xFF8F2A5E), Color(0xFF3E3A80))
-                        ) else SolidColor(Color.Transparent)
+                        Brush.verticalGradient(
+                            if (tab == 0) {
+                                if (dark) listOf(Color(0xFF4A1F14), Color(0xFF4F1538), Color(0xFF1F2250))
+                                else listOf(Color(0xFF8E3B2A), Color(0xFF8F2A5E), Color(0xFF3E3A80))
+                            } else {
+                                val base = if (dark) Color(0xFF101218) else Color.White
+                                listOf(lerp(base, screenColors[tab], 0.10f), lerp(base, screenColors[tab], 0.38f))
+                            }
+                        )
                     )
                     .padding(horizontal = if (tab == 0) 0.dp else 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -145,7 +165,7 @@ fun App() {
                     }
                 }
             }
-        }
+        } }
     }
     saved?.let { AdviceDialog(it, name, animation) { saved = null } }
     if (name.isBlank()) NameDialog { name = it; config.edit().putString("name", it).apply() }
