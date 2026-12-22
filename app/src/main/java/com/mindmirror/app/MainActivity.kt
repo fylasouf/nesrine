@@ -5,7 +5,6 @@ import android.graphics.Color.TRANSPARENT
 import android.os.Bundle
 import androidx.activity.*
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -32,21 +31,12 @@ val accents = listOf(
     "وردي" to Color(0xFFD6548A), "أخضر" to Color(0xFF2E9C7A)
 )
 
-fun palette(accent: Color, dark: Boolean): ColorScheme {
-    val base = if (dark) Color(0xFF101218) else Color.White
-    fun tint(amount: Float) = lerp(base, accent, amount)
-    return if (dark) darkColorScheme(
-        primary = lerp(accent, Color.White, 0.35f), onPrimary = Color(0xFF15121F),
-        background = tint(0.05f), surface = tint(0.05f),
-        surfaceContainer = tint(0.12f), surfaceContainerHighest = tint(0.17f),
-        secondaryContainer = tint(0.45f), onSecondaryContainer = Color.White
-    ) else lightColorScheme(
-        primary = accent, onPrimary = Color.White,
-        background = tint(0.05f), surface = tint(0.05f),
-        surfaceContainer = tint(0.10f), surfaceContainerHighest = Color.White,
-        secondaryContainer = tint(0.22f), onSecondaryContainer = Color(0xFF1E1B26)
-    )
-}
+fun palette(accent: Color) = lightColorScheme(
+    primary = accent, onPrimary = Color.White,
+    background = lerp(Color.White, accent, 0.05f), surface = lerp(Color.White, accent, 0.05f),
+    surfaceContainer = lerp(Color.White, accent, 0.10f), surfaceContainerHighest = Color.White,
+    secondaryContainer = lerp(Color.White, accent, 0.22f), onSecondaryContainer = Color(0xFF1E1B26)
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,12 +68,6 @@ fun App() {
     var name by remember { mutableStateOf(config.getString("name", "")!!) }
     var accent by remember { mutableIntStateOf(config.getInt("accent", 0)) }
     var animation by remember { mutableStateOf(config.getBoolean("animation", true)) }
-    var mode by remember { mutableIntStateOf(config.getInt("mode", 0)) }
-    val dark = mode == 2 || (mode == 0 && isSystemInDarkTheme())
-    LaunchedEffect(dark) {
-        val bars = SystemBarStyle.auto(TRANSPARENT, TRANSPARENT) { dark }
-        (context as ComponentActivity).enableEdgeToEdge(bars, bars)
-    }
     var saved by remember { mutableStateOf<Note?>(null) }
 
     fun save(updated: List<Note>) {
@@ -96,7 +80,7 @@ fun App() {
     }
 
     val tabs = listOf("🏠" to "الرئيسية", "✍️" to "اكتب", "📖" to "يومياتي", "🎯" to "أهدافي", "⚙️" to "المزيد")
-    MaterialTheme(colorScheme = palette(accents[accent].second, dark)) {
+    MaterialTheme(colorScheme = palette(accents[accent].second)) {
     Scaffold(bottomBar = {
         NavigationBar {
             tabs.forEachIndexed { i, t ->
@@ -120,8 +104,7 @@ fun App() {
                     2 -> item { Journal(notes) { save(notes - it) } }
                     3 -> item { GoalsScreen() }
                     else -> item {
-                        More(name, accent, animation, mode,
-                            onMode = { mode = it; config.edit().putInt("mode", it).apply() },
+                        More(name, accent, animation,
                             onName = { name = it; config.edit().putString("name", it).apply() },
                             onAccent = { accent = it; config.edit().putInt("accent", it).apply() },
                             onAnimation = { animation = it; config.edit().putBoolean("animation", it).apply() },
