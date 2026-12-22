@@ -47,7 +47,8 @@ class ReminderReceiver : BroadcastReceiver() {
 
 @Composable
 fun More(
-    name: String, accent: Int, animation: Boolean,
+    name: String, accent: Int, animation: Boolean, mode: Int,
+    onMode: (Int) -> Unit,
     onName: (String) -> Unit, onAccent: (Int) -> Unit, onAnimation: (Boolean) -> Unit,
     deleteAll: () -> Unit
 ) {
@@ -85,6 +86,12 @@ fun More(
                     pair.forEach { i ->
                         FilterChip(accent == i, { onAccent(i) }, { Text(accents[i].first, color = accents[i].second) }, Modifier.weight(1f))
                     }
+                }
+            }
+            Text("🌓 المظهر")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("تلقائي", "فاتح", "داكن").forEachIndexed { i, label ->
+                    FilterChip(mode == i, { onMode(i) }, { Text(label) }, Modifier.weight(1f))
                 }
             }
             Text("💋 الأنميشن بعد الحفظ")
