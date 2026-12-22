@@ -17,8 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
-val faces = listOf("😞", "🙁", "😐", "🙂", "😄")
-val moods = listOf("فرح", "هدوء", "تركيز", "قلق")
+val faces = listOf("1", "2", "3", "4", "5","6","7","8","9","10")
+val moods = listOf("فرحان", "كالم", "مقلق", "زعفان")
 @Composable
 fun Title(text: String) = Text(text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
