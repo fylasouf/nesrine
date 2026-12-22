@@ -15,15 +15,6 @@ import java.time.LocalDate
 
 val faces = listOf("😞", "🙁", "😐", "🙂", "😄")
 val moods = listOf("فرح", "هدوء", "تركيز", "قلق")
-val tips = listOf(
-    "🌬️ خذ خمسة أنفاس بطيئة، واجعل الزفير أطول من الشهيق.",
-    "🚶 امشِ عشر دقائق في الهواء الطلق إن استطعت.",
-    "🙏 اكتب ثلاثة أشياء أنت ممتن لها اليوم.",
-    "📵 ابتعد عن الشاشة نصف ساعة قبل النوم.",
-    "💬 تواصل مع شخص تثق به، ولو برسالة قصيرة.",
-    "✅ قسّم مهمتك الكبيرة إلى خطوة صغيرة وابدأ بها."
-)
-
 @Composable
 fun Title(text: String) = Text(text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
@@ -55,12 +46,6 @@ fun LazyListScope.home(notes: List<Note>, write: () -> Unit) {
             Text("📖 عدد الملاحظات: ${notes.size}")
             Text("💜 متوسط مزاج آخر 7 أيام: " + average(notes.filter { it.date > LocalDate.now().minusDays(7) }))
             Button(onClick = write, modifier = Modifier.fillMaxWidth()) { Text("اكتب عن يومك") }
-        }
-    }
-    item {
-        Panel {
-            Text("نصيحة اليوم", fontWeight = FontWeight.Bold)
-            Text(tips[LocalDate.now().dayOfYear % tips.size])
         }
     }
 }
