@@ -5,12 +5,19 @@ import android.content.Intent
 import android.media.MediaPlayer
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,6 +49,7 @@ object Player {
         media?.setOnCompletionListener { play(c, songs, index + 1) }
         media?.start()
         playing = media != null
+        if (media == null) Toast.makeText(c, "تعذر تشغيل الملف، اضغط ➕ واختره من جديد", Toast.LENGTH_LONG).show()
     }
 
     fun toggle(c: Context, songs: List<String>) {
@@ -80,6 +88,32 @@ fun Vinyl() {
 }
 
 @Composable
+fun PlayerButton(type: String, label: String, click: () -> Unit) {
+    IconButton(onClick = click, modifier = Modifier.padding(6.dp).size(52.dp)
+        .background(Color.White.copy(alpha = 0.18f), CircleShape)
+        .semantics { contentDescription = label }) {
+        Canvas(Modifier.size(24.dp)) {
+            val w = size.width
+            fun box(x: Float, y: Float, width: Float, height: Float) =
+                drawRect(Color.White, Offset(x * w, y * w), Size(width * w, height * w))
+            fun triangle(from: Float, to: Float) = drawPath(Path().apply {
+                moveTo(from * w, 0.12f * w)
+                lineTo(to * w, 0.5f * w)
+                lineTo(from * w, 0.88f * w)
+                close()
+            }, Color.White)
+            when (type) {
+                "play" -> triangle(0.2f, 0.92f)
+                "pause" -> { box(0.2f, 0.12f, 0.2f, 0.76f); box(0.6f, 0.12f, 0.2f, 0.76f) }
+                "next" -> { triangle(0.12f, 0.7f); box(0.72f, 0.12f, 0.14f, 0.76f) }
+                "prev" -> { triangle(0.88f, 0.3f); box(0.14f, 0.12f, 0.14f, 0.76f) }
+                else -> { box(0.42f, 0.08f, 0.16f, 0.84f); box(0.08f, 0.42f, 0.84f, 0.16f) }
+            }
+        }
+    }
+}
+
+@Composable
 fun MusicBox() {
     val c = LocalContext.current
     var songs by remember {
@@ -96,16 +130,18 @@ fun MusicBox() {
     Column(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Vinyl()
         Text(
-            if (songs.isEmpty()) "اختر أغانيك" else songName(c, songs[Player.index.mod(songs.size)]),
+            if (songs.isEmpty()) "اضغط زر التشغيل ثم اضغط مطولاً لتحديد الأغاني" else songName(c, songs[Player.index.mod(songs.size)]),
             color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
         )
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { Player.play(c, songs, Player.index - 1) }) { Text("⏮", fontSize = 26.sp) }
-                TextButton(onClick = { Player.toggle(c, songs) }) { Text(if (Player.playing) "⏸" else "▶️", fontSize = 32.sp) }
-                TextButton(onClick = { Player.play(c, songs, Player.index + 1) }) { Text("⏭", fontSize = 26.sp) }
-                TextButton(onClick = { picker.launch(arrayOf("audio/*")) }) { Text("➕", fontSize = 24.sp) }
+                PlayerButton("prev", "السابق") { Player.play(c, songs, Player.index - 1) }
+                PlayerButton(if (Player.playing) "pause" else "play", "تشغيل أو إيقاف") {
+                    if (songs.isEmpty()) picker.launch(arrayOf("audio/*")) else Player.toggle(c, songs)
+                }
+                PlayerButton("next", "التالي") { Player.play(c, songs, Player.index + 1) }
+                PlayerButton("add", "إضافة أغاني") { picker.launch(arrayOf("audio/*")) }
             }
         }
     }
