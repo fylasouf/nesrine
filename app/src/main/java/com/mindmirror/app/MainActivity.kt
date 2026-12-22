@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -25,20 +26,24 @@ data class Note(val text: String, val mood: Int, val score: Int, val time: Long)
     val date: LocalDate get() = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalDate()
 }
 
-val colors = darkColorScheme(
-    primary = Color(0xFFB39DDB), onPrimary = Color(0xFF24104F),
-    background = Color(0xFF0F1420), surface = Color(0xFF0F1420),
-    surfaceContainer = Color(0xFF171E2E), surfaceContainerHighest = Color(0xFF1C2436)
+val accents = listOf(
+    "بنفسجي" to Color(0xFF7E57C2), "أزرق" to Color(0xFF2F7FD8),
+    "وردي" to Color(0xFFD6548A), "أخضر" to Color(0xFF2E9C7A)
+)
+
+fun palette(accent: Color) = lightColorScheme(
+    primary = accent, onPrimary = Color.White,
+    background = lerp(Color.White, accent, 0.05f), surface = lerp(Color.White, accent, 0.05f),
+    surfaceContainer = lerp(Color.White, accent, 0.10f), surfaceContainerHighest = Color.White,
+    secondaryContainer = lerp(Color.White, accent, 0.22f), onSecondaryContainer = Color(0xFF1E1B26)
 )
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge(SystemBarStyle.dark(TRANSPARENT), SystemBarStyle.dark(TRANSPARENT))
+        enableEdgeToEdge(SystemBarStyle.light(TRANSPARENT, TRANSPARENT), SystemBarStyle.light(TRANSPARENT, TRANSPARENT))
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = colors) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { App() }
-            }
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { App() }
         }
     }
 }
@@ -59,6 +64,12 @@ fun App() {
     var notes by remember { mutableStateOf(load(prefs.getString("notes", "[]")!!)) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
+    val config = remember { settings(context) }
+    var name by remember { mutableStateOf(config.getString("name", "")!!) }
+    var accent by remember { mutableIntStateOf(config.getInt("accent", 0)) }
+    var animation by remember { mutableStateOf(config.getBoolean("animation", true)) }
+    var saved by remember { mutableStateOf<Note?>(null) }
+
     fun save(updated: List<Note>) {
         notes = updated
         val a = JSONArray()
@@ -68,7 +79,8 @@ fun App() {
         prefs.edit().putString("notes", a.toString()).apply()
     }
 
-    val tabs = listOf("🏠" to "الرئيسية", "✍️" to "اكتب", "📖" to "يومياتي", "📊" to "إحصاءات", "⚙️" to "المزيد")
+    val tabs = listOf("🏠" to "الرئيسية", "✍️" to "اكتب", "📖" to "يومياتي", "🎯" to "أهدافي", "⚙️" to "المزيد")
+    MaterialTheme(colorScheme = palette(accents[accent].second)) {
     Scaffold(bottomBar = {
         NavigationBar {
             tabs.forEachIndexed { i, t ->
@@ -87,13 +99,22 @@ fun App() {
                 contentPadding = PaddingValues(vertical = 16.dp)
             ) {
                 when (tab) {
-                    0 -> home(notes) { tab = 1 }
-                    1 -> item { WriteScreen { save(listOf(it) + notes); tab = 2 } }
+                    0 -> { home(notes) { tab = 1 }; stats(notes) }
+                    1 -> item { WriteScreen { save(listOf(it) + notes); saved = it; tab = 2 } }
                     2 -> item { Journal(notes) { save(notes - it) } }
-                    3 -> stats(notes)
-                    else -> item { More { save(emptyList()) } }
+                    3 -> item { GoalsScreen() }
+                    else -> item {
+                        More(name, accent, animation,
+                            onName = { name = it; config.edit().putString("name", it).apply() },
+                            onAccent = { accent = it; config.edit().putInt("accent", it).apply() },
+                            onAnimation = { animation = it; config.edit().putBoolean("animation", it).apply() },
+                            deleteAll = { save(emptyList()) })
+                    }
                 }
             }
         }
+    }
+    saved?.let { AdviceDialog(it, name, animation) { saved = null } }
+    if (name.isBlank()) NameDialog { name = it; config.edit().putString("name", it).apply() }
     }
 }
