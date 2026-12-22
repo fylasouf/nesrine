@@ -5,6 +5,7 @@ import android.graphics.Color.TRANSPARENT
 import android.os.Bundle
 import androidx.activity.*
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,6 +13,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +52,11 @@ fun palette(accent: Color, dark: Boolean): ColorScheme {
 }
 
 class MainActivity : ComponentActivity() {
+    override fun onStop() {
+        super.onStop()
+        Player.pause()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.light(TRANSPARENT, TRANSPARENT), SystemBarStyle.light(TRANSPARENT, TRANSPARENT))
         super.onCreate(savedInstanceState)
@@ -110,15 +118,23 @@ fun App() {
     }) { padding ->
         key(tab) {
             LazyColumn(
-                Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+                Modifier.fillMaxSize().padding(padding)
+                    .background(
+                        if (tab == 0) Brush.verticalGradient(
+                            if (dark) listOf(Color(0xFF4A1F14), Color(0xFF4F1538), Color(0xFF1F2250))
+                            else listOf(Color(0xFF8E3B2A), Color(0xFF8F2A5E), Color(0xFF3E3A80))
+                        ) else SolidColor(Color.Transparent)
+                    )
+                    .padding(horizontal = if (tab == 0) 0.dp else 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(vertical = 16.dp)
             ) {
                 when (tab) {
-                    0 -> { home(notes) { tab = 1 }; stats(notes) }
+                    0 -> item { HomeScreen { tab = it } }
                     1 -> item { WriteScreen { save(listOf(it) + notes); saved = it; tab = 2 } }
                     2 -> item { Journal(notes) { save(notes - it) } }
                     3 -> item { GoalsScreen() }
+                    5 -> stats(notes)
                     else -> item {
                         More(name, accent, animation, mode,
                             onMode = { mode = it; config.edit().putInt("mode", it).apply() },
