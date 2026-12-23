@@ -25,7 +25,7 @@ fun advice(note: Note): List<String> {
     if (has("تعب", "متعب", "مرهق", "tired", "fatigu")) list += tr("🔋 خذ استراحة حقيقية، واشرب الماء، ولا تضغط على نفسك الليلة.", "🔋 Take a real break, drink water and go easy on yourself tonight.", "🔋 Fais une vraie pause, bois de l’eau et ménage-toi ce soir.")
     if (has("عمل", "دراس", "امتحان", "work", "exam", "travail")) list += tr("✅ قسّم المهمة إلى خطوات صغيرة، وحدد أول خطوة للغد.", "✅ Split the task into small steps and pick tomorrow’s first one.", "✅ Découpe la tâche et choisis la première étape de demain.")
     if (has("خلاف", "شجار", "زعل", "argument", "fight", "dispute")) list += tr("💬 انتظر حتى تهدأ، ثم عبّر عما شعرت به دون اتهام.", "💬 Once calm, say how you felt without blaming.", "💬 Une fois au calme, dis ton ressenti sans accuser.")
-    if (note.mood == 3 || note.score <= 2) {
+    if (note.mood in 1..2 || note.mood2 in 1..2 || note.score <= 2) {
         list += tr("🌬️ خذ خمسة أنفاس بطيئة، واجعل الزفير أطول من الشهيق.", "🌬️ Take five slow breaths, exhaling longer than inhaling.", "🌬️ Respire lentement cinq fois, en expirant plus longtemps.")
         list += tr("🤝 تحدث مع شخص تثق به.", "🤝 Talk to someone you trust.", "🤝 Parle à une personne de confiance.")
     } else if (note.score >= 4) list += tr("🌟 يوم جميل! اكتب ما الذي جعله كذلك لتكرره.", "🌟 A lovely day! Note what made it so.", "🌟 Belle journée ! Note ce qui l’a rendue belle.")
