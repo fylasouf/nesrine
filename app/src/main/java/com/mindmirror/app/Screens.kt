@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
-val faces = listOf("😞", "🙁", "😐", "🙂", "😄")
-val moods: List<String> get() = listOf(tr("فرح", "Joy", "Joie"), tr("هدوء", "Calm", "Calme"), tr("تركيز", "Focus", "Concentration"), tr("قلق", "Anxiety", "Anxiété"))
+val faces = listOf("😿", "😾", "😼", "😺", "😻")
+val moods = listOf("kiss me", "kill me", "kill someone", "kiss someone")
 val LocalTab = compositionLocalOf { 0 }
 val screenColors = listOf(
     Color(0xFFD10868), Color(0xFFD10868), Color(0xFFFFC83D),
@@ -80,6 +80,7 @@ fun WriteScreen(save: (Note) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var score by rememberSaveable { mutableIntStateOf(3) }
     var mood by rememberSaveable { mutableIntStateOf(0) }
+    var mood2 by rememberSaveable { mutableIntStateOf(-1) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Title(tr("كيف كان يومك؟", "How was your day?", "Comment s’est passée ta journée ?"))
         Panel {
@@ -91,10 +92,16 @@ fun WriteScreen(save: (Note) -> Unit) {
                     }
                 }
             }
+            Text(tr("اختر خياراً أو خيارين", "Pick one or two", "Choisis une ou deux options"))
             moods.indices.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { i ->
-                        FilterChip(mood == i, { mood = i }, { Text(moods[i]) }, Modifier.weight(1f))
+                        FilterChip(mood == i || mood2 == i, {
+                            if (mood2 == i) mood2 = -1
+                            else if (mood == i) { if (mood2 >= 0) { mood = mood2; mood2 = -1 } }
+                            else if (mood2 < 0) mood2 = i
+                            else { mood = mood2; mood2 = i }
+                        }, { Text(moods[i]) }, Modifier.weight(1f))
                     }
                 }
             }
@@ -103,7 +110,7 @@ fun WriteScreen(save: (Note) -> Unit) {
             StickerPicker()
             Button(
                 onClick = {
-                    save(Note(text.trim(), mood, score, System.currentTimeMillis(), pickedStickers.toList()))
+                    save(Note(text.trim(), mood, score, System.currentTimeMillis(), pickedStickers.toList(), mood2))
                     pickedStickers.clear()
                 },
                 enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth()
@@ -136,7 +143,7 @@ fun Journal(notes: List<Note>, delete: (Note) -> Unit) {
         if (found.isEmpty()) Text(tr("لا توجد ملاحظات", "No notes", "Aucune note"))
         found.forEach { note ->
             Panel {
-                Text("${faces[note.score - 1]} ${moods[note.mood]} · ${note.date}", color = MaterialTheme.colorScheme.primary)
+                Text("${faces[note.score - 1]} ${moods[note.mood]}${if (note.mood2 >= 0) " + " + moods[note.mood2] else ""} · ${note.date}", color = MaterialTheme.colorScheme.primary)
                 Text(note.text)
                 StickerRow(note.stickers)
                 TextButton(onClick = { pending = note }) { Text(tr("حذف", "Delete", "Supprimer")) }
@@ -165,14 +172,15 @@ fun LazyListScope.stats(notes: List<Note>) {
             else {
                 Canvas(Modifier.padding(20.dp).size(160.dp).align(Alignment.CenterHorizontally)) {
                     var start = -90f
+                    val total = notes.size + notes.count { it.mood2 >= 0 }
                     chartColors.forEachIndexed { i, color ->
-                        val sweep = 360f * notes.count { it.mood == i } / notes.size
+                        val sweep = 360f * notes.count { it.mood == i || it.mood2 == i } / total
                         drawArc(color, start, sweep, false, style = Stroke(30.dp.toPx()))
                         start += sweep
                     }
                 }
                 moods.forEachIndexed { i, name ->
-                    val percent = 100 * notes.count { it.mood == i } / notes.size
+                    val percent = 100 * notes.count { it.mood == i || it.mood2 == i } / (notes.size + notes.count { it.mood2 >= 0 })
                     Text("● $name: $percent%", color = chartColors[i])
                 }
             }
