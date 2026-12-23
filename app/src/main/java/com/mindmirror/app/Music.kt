@@ -79,6 +79,13 @@ fun copySong(c: Context, uri: Uri): String? = try {
     file.absolutePath
 } catch (e: Exception) { null }
 
+// الأغاني الافتراضية: أي ملف داخل assets/music
+fun defaultSongs(c: Context): List<String> = c.assets.list("music").orEmpty().map { name ->
+    val file = File(File(c.filesDir, "music").apply { mkdirs() }, name)
+    if (!file.exists()) c.assets.open("music/$name").use { input -> file.outputStream().use { input.copyTo(it) } }
+    file.absolutePath
+}
+
 @Composable
 fun Vinyl() {
     var angle by remember { mutableFloatStateOf(0f) }
@@ -126,7 +133,8 @@ fun PlayerButton(type: String, label: String, click: () -> Unit) {
 fun MusicBox() {
     val c = LocalContext.current
     var songs by remember {
-        mutableStateOf(settings(c).getString("songs", "")!!.lines().filter { it.isNotBlank() && File(it).exists() })
+        val added = settings(c).getString("songs", "")!!.lines().filter { it.isNotBlank() && File(it).exists() }
+        mutableStateOf((defaultSongs(c) + added).distinct())
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         val added = uris.mapNotNull { copySong(c, it) }
@@ -178,6 +186,7 @@ fun Pill(label: String, color: Color, left: Boolean, textColor: Color = Color.Wh
 @Composable
 fun HomeScreen(open: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Avatar() }
         MusicBox()
         Spacer(Modifier.height(12.dp))
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
