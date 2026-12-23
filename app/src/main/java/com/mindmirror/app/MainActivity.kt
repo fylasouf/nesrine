@@ -78,8 +78,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.light(TRANSPARENT, TRANSPARENT), SystemBarStyle.light(TRANSPARENT, TRANSPARENT))
         super.onCreate(savedInstanceState)
+        lang = settings(this).getInt("lang", 0)
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { App() }
+            CompositionLocalProvider(LocalLayoutDirection provides if (lang == 0) LayoutDirection.Rtl else LayoutDirection.Ltr) { App() }
         }
     }
 }
