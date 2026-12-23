@@ -42,7 +42,9 @@ fun StickerRow(paths: List<String>) {
 @Composable
 fun StickerPicker() {
     val c = LocalContext.current
-    var all by remember { mutableStateOf(File(c.filesDir, "stickers").listFiles()?.map { it.absolutePath } ?: emptyList()) }
+    var all: List<String> by remember {
+        mutableStateOf<List<String>>(File(c.filesDir, "stickers").listFiles()?.map { it.absolutePath } ?: emptyList<String>())
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         val added = uris.mapNotNull { copySong(c, it, "stickers") }
         all = (all + added).distinct()
