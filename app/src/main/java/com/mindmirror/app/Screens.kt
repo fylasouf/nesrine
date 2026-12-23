@@ -100,8 +100,12 @@ fun WriteScreen(save: (Note) -> Unit) {
             }
             OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().height(180.dp),
                 placeholder = { Text(tr("اكتب ما حدث معك...", "Write what happened...", "Écris ce qui s’est passé...")) })
+            StickerPicker()
             Button(
-                onClick = { save(Note(text.trim(), mood, score, System.currentTimeMillis())) },
+                onClick = {
+                    save(Note(text.trim(), mood, score, System.currentTimeMillis(), pickedStickers.toList()))
+                    pickedStickers.clear()
+                },
                 enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth()
             ) { Text(tr("حفظ", "Save", "Enregistrer")) }
         }
@@ -121,6 +125,7 @@ fun Journal(notes: List<Note>, delete: (Note) -> Unit) {
             Panel {
                 Text("${faces[note.score - 1]} ${moods[note.mood]} · ${note.date}", color = MaterialTheme.colorScheme.primary)
                 Text(note.text)
+                StickerRow(note.stickers)
                 TextButton(onClick = { pending = note }) { Text(tr("حذف", "Delete", "Supprimer")) }
             }
         }
@@ -139,24 +144,7 @@ val chartColors = listOf(Color(0xFFFFC83D), Color(0xFF2EBFA5), Color(0xFF3896F0)
 
 fun LazyListScope.stats(notes: List<Note>) {
     item { Title(tr("إحصاءاتي", "My stats", "Mes statistiques")) }
-    item {
-        Panel {
-            Text(tr("المزاج خلال آخر 7 أيام (من 5)", "Mood over the last 7 days (of 5)", "Humeur des 7 derniers jours (sur 5)"), fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth().height(180.dp), verticalAlignment = Alignment.Bottom) {
-                (6L downTo 0L).forEach { back ->
-                    val day = LocalDate.now().minusDays(back)
-                    val list = notes.filter { it.date == day }
-                    val value = if (list.isEmpty()) 0f else list.map { it.score }.average().toFloat()
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(if (value == 0f) "—" else "%.1f".format(value), fontSize = 11.sp)
-                        Box(Modifier.padding(horizontal = 6.dp).fillMaxWidth().height((value * 26 + 4).dp)
-                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)))
-                        Text("${day.dayOfMonth}/${day.monthValue}", fontSize = 11.sp)
-                    }
-                }
-            }
-        }
-    }
+    item { LineChartPanel(notes) }
     item {
         Panel {
             Text(tr("توزيع المشاعر", "Feelings", "Émotions"), fontWeight = FontWeight.Bold)
