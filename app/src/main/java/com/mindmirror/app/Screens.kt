@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
 val faces = listOf("😞", "🙁", "😐", "🙂", "😄")
-val moods = listOf("فرح", "هدوء", "تركيز", "قلق")
+val moods: List<String> get() = listOf(tr("فرح", "Joy", "Joie"), tr("هدوء", "Calm", "Calme"), tr("تركيز", "Focus", "Concentration"), tr("قلق", "Anxiety", "Anxiété"))
 val LocalTab = compositionLocalOf { 0 }
 val screenColors = listOf(
     Color(0xFFD10868), Color(0xFFD10868), Color(0xFFFFC83D),
@@ -81,9 +81,9 @@ fun WriteScreen(save: (Note) -> Unit) {
     var score by rememberSaveable { mutableIntStateOf(3) }
     var mood by rememberSaveable { mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Title("كيف كان يومك؟")
+        Title(tr("كيف كان يومك؟", "How was your day?", "Comment s’est passée ta journée ?"))
         Panel {
-            Text("قيّم مزاجك: $score من 5")
+            Text(tr("قيّم مزاجك: $score من 5", "Rate your mood: $score of 5", "Note ton humeur : $score sur 5"))
             Row {
                 faces.forEachIndexed { i, face ->
                     TextButton(onClick = { score = i + 1 }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) {
@@ -99,11 +99,11 @@ fun WriteScreen(save: (Note) -> Unit) {
                 }
             }
             OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().height(180.dp),
-                placeholder = { Text("اكتب ما حدث معك...") })
+                placeholder = { Text(tr("اكتب ما حدث معك...", "Write what happened...", "Écris ce qui s’est passé...")) })
             Button(
                 onClick = { save(Note(text.trim(), mood, score, System.currentTimeMillis())) },
                 enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth()
-            ) { Text("حفظ") }
+            ) { Text(tr("حفظ", "Save", "Enregistrer")) }
         }
     }
 }
@@ -113,24 +113,24 @@ fun Journal(notes: List<Note>, delete: (Note) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var pending by remember { mutableStateOf<Note?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Title("يومياتي")
-        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("🔍 ابحث في ذكرياتك") })
+        Title(tr("يومياتي", "My journal", "Mon journal"))
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text(tr("🔍 ابحث في ذكرياتك", "🔍 Search your memories", "🔍 Cherche dans tes souvenirs")) })
         val found = notes.filter { it.text.contains(query, ignoreCase = true) }
-        if (found.isEmpty()) Text("لا توجد ملاحظات")
+        if (found.isEmpty()) Text(tr("لا توجد ملاحظات", "No notes", "Aucune note"))
         found.forEach { note ->
             Panel {
                 Text("${faces[note.score - 1]} ${moods[note.mood]} · ${note.date}", color = MaterialTheme.colorScheme.primary)
                 Text(note.text)
-                TextButton(onClick = { pending = note }) { Text("حذف") }
+                TextButton(onClick = { pending = note }) { Text(tr("حذف", "Delete", "Supprimer")) }
             }
         }
     }
     pending?.let { note ->
         AlertDialog(
             onDismissRequest = { pending = null },
-            title = { Text("حذف الملاحظة؟") },
-            confirmButton = { TextButton(onClick = { delete(note); pending = null }) { Text("حذف") } },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text("إلغاء") } }
+            title = { Text(tr("حذف الملاحظة؟", "Delete this note?", "Supprimer cette note ?")) },
+            confirmButton = { TextButton(onClick = { delete(note); pending = null }) { Text(tr("حذف", "Delete", "Supprimer")) } },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(tr("إلغاء", "Cancel", "Annuler")) } }
         )
     }
 }
@@ -138,10 +138,10 @@ fun Journal(notes: List<Note>, delete: (Note) -> Unit) {
 val chartColors = listOf(Color(0xFFFFC83D), Color(0xFF2EBFA5), Color(0xFF3896F0), Color(0xFFD10868))
 
 fun LazyListScope.stats(notes: List<Note>) {
-    item { Title("إحصاءاتي") }
+    item { Title(tr("إحصاءاتي", "My stats", "Mes statistiques")) }
     item {
         Panel {
-            Text("المزاج خلال آخر 7 أيام (من 5)", fontWeight = FontWeight.Bold)
+            Text(tr("المزاج خلال آخر 7 أيام (من 5)", "Mood over the last 7 days (of 5)", "Humeur des 7 derniers jours (sur 5)"), fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth().height(180.dp), verticalAlignment = Alignment.Bottom) {
                 (6L downTo 0L).forEach { back ->
                     val day = LocalDate.now().minusDays(back)
@@ -159,8 +159,8 @@ fun LazyListScope.stats(notes: List<Note>) {
     }
     item {
         Panel {
-            Text("توزيع المشاعر", fontWeight = FontWeight.Bold)
-            if (notes.isEmpty()) Text("اكتب أول ملاحظة ليظهر الرسم")
+            Text(tr("توزيع المشاعر", "Feelings", "Émotions"), fontWeight = FontWeight.Bold)
+            if (notes.isEmpty()) Text(tr("اكتب أول ملاحظة ليظهر الرسم", "Write your first note to see the chart", "Écris ta première note pour voir le graphique"))
             else {
                 Canvas(Modifier.padding(20.dp).size(160.dp).align(Alignment.CenterHorizontally)) {
                     var start = -90f
