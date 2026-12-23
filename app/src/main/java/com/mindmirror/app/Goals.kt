@@ -32,12 +32,12 @@ fun GoalsScreen() {
     })
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Title("أهدافي")
+        Title(tr("أهدافي", "My goals", "Mes objectifs"))
         Panel {
-            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text("هدف (اختياري)") })
+            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(tr("هدف (اختياري)", "Goal (optional)", "Objectif (facultatif)")) })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!monthly, { monthly = false }, { Text("أسبوعي") })
-                FilterChip(monthly, { monthly = true }, { Text("شهري") })
+                FilterChip(!monthly, { monthly = false }, { Text(tr("أسبوعي", "Weekly", "Hebdomadaire")) })
+                FilterChip(monthly, { monthly = true }, { Text(tr("شهري", "Monthly", "Mensuel")) })
             }
             Button(onClick = {
                 val id = editing
@@ -45,7 +45,7 @@ fun GoalsScreen() {
                     .put("text", text.trim()).put("monthly", monthly).put("days", JSONObject()).toString())
                 else change(id) { it.put("text", text.trim()).put("monthly", monthly) }
                 text = ""; editing = null
-            }, enabled = text.isNotBlank()) { Text(if (editing == null) "إضافة" else "حفظ التعديل") }
+            }, enabled = text.isNotBlank()) { Text(if (editing == null) tr("إضافة", "Add", "Ajouter") else tr("حفظ التعديل", "Save changes", "Enregistrer")) }
         }
         val today = LocalDate.now()
         goals.forEach { raw ->
@@ -55,8 +55,8 @@ fun GoalsScreen() {
             val period = if (goal.getBoolean("monthly")) 30L else 7L
             val done = (0 until period).map { days.optInt(today.minusDays(it).toString(), 0) }.filter { it > 0 }
             Panel {
-                Text("${goal.getString("text")} (${if (period == 30L) "شهري" else "أسبوعي"})")
-                Text("اليوم: 1 = لم أطبقه، 5 = طبقته كاملاً")
+                Text("${goal.getString("text")} (${if (period == 30L) tr("شهري", "Monthly", "Mensuel") else tr("أسبوعي", "Weekly", "Hebdomadaire")})")
+                Text(tr("اليوم: 1 = لم أطبقه، 5 = طبقته كاملاً", "Today: 1 = not done, 5 = fully done", "Aujourd’hui : 1 = pas fait, 5 = fait"))
                 Row {
                     (1..5).forEach { n ->
                         FilterChip(days.optInt(today.toString()) == n, {
@@ -64,15 +64,15 @@ fun GoalsScreen() {
                         }, { Text("$n") }, Modifier.weight(1f).padding(horizontal = 2.dp))
                     }
                 }
-                Text(if (done.isEmpty()) "لا يوجد تقييم بعد" else "متوسط آخر $period يوماً: %.1f/5".format(done.average()))
+                Text(if (done.isEmpty()) tr("لا يوجد تقييم بعد", "No rating yet", "Pas encore de note") else tr("متوسط آخر $period يوماً: %.1f/5", "Last $period days average: %.1f/5", "Moyenne sur $period jours : %.1f/5").format(done.average()))
                 Row {
                     TextButton(onClick = {
                         editing = id; text = goal.getString("text"); monthly = period == 30L
-                    }) { Text("تعديل") }
+                    }) { Text(tr("تعديل", "Edit", "Modifier")) }
                     TextButton(onClick = {
                         save(goals - raw)
                         if (editing == id) { editing = null; text = "" }
-                    }) { Text("حذف") }
+                    }) { Text(tr("حذف", "Delete", "Supprimer")) }
                 }
             }
         }
