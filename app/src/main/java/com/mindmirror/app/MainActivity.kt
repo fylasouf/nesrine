@@ -114,6 +114,7 @@ fun App() {
         val bars = SystemBarStyle.auto(TRANSPARENT, TRANSPARENT) { dark }
         (context as ComponentActivity).enableEdgeToEdge(bars, bars)
     }
+    var welcome by rememberSaveable { mutableStateOf(true) }
     var saved by remember { mutableStateOf<Note?>(null) }
 
     fun save(updated: List<Note>) {
@@ -182,6 +183,7 @@ fun App() {
         } }
     }
     saved?.let { AdviceDialog(it, name, animation) { saved = null } }
+    if (welcome && name.isNotBlank()) Welcome(name) { welcome = false }
     if (name.isBlank()) NameDialog { name = it; config.edit().putString("name", it).apply() }
     }
 }
