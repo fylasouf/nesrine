@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_raccoon"
         android:label="MindMirror"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
