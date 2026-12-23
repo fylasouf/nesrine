@@ -4,7 +4,9 @@ import android.content.Context
 import android.graphics.Color.TRANSPARENT
 import android.os.Bundle
 import androidx.activity.*
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -16,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -118,18 +121,14 @@ fun App() {
         prefs.edit().putString("notes", a.toString()).apply()
     }
 
-    val tabs = listOf("🏠" to "الرئيسية", "✍️" to "اكتب", "📖" to "يومياتي", "🎯" to "أهدافي", "⚙️" to "المزيد")
+    BackHandler(enabled = tab != 0) { tab = 0 }
     MaterialTheme(colorScheme = palette(accents[accent].second, dark), typography = appType()) {
-    Scaffold(bottomBar = {
-        NavigationBar {
-            tabs.forEachIndexed { i, t ->
-                NavigationBarItem(
-                    selected = tab == i, onClick = { tab = i },
-                    icon = { Text(t.first, fontSize = 18.sp) },
-                    label = { Text(t.second, fontSize = 11.sp) }
-                )
-            }
-        }
+    Scaffold(modifier = Modifier.pointerInput(Unit) {
+        var drag = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { drag = 0f },
+            onDragEnd = { if (drag > 80.dp.toPx()) tab = 0 }
+        ) { _, amount -> drag += amount }
     }) { padding ->
         CompositionLocalProvider(LocalTab provides tab) { key(tab) {
             LazyColumn(
