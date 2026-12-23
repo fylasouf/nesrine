@@ -34,7 +34,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.*
 
-data class Note(val text: String, val mood: Int, val score: Int, val time: Long, val stickers: List<String> = emptyList()) {
+data class Note(val text: String, val mood: Int, val score: Int, val time: Long, val stickers: List<String> = emptyList(), val mood2: Int = -1) {
     val date: LocalDate get() = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalDate()
 }
 
@@ -94,7 +94,8 @@ fun load(json: String): List<Note> {
         val o = a.get(i) as? JSONObject
         if (o == null) Note(a.getString(i), 1, 3, System.currentTimeMillis() - i)
         else Note(o.getString("text"), o.getInt("mood"), o.optInt("score", 3), o.getLong("time"),
-            o.optJSONArray("stickers")?.let { s -> List(s.length()) { s.getString(it) } } ?: emptyList())
+            o.optJSONArray("stickers")?.let { s -> List(s.length()) { s.getString(it) } } ?: emptyList(),
+            o.optInt("mood2", -1))
     }
 }
 
@@ -122,7 +123,7 @@ fun App() {
         notes = updated
         val a = JSONArray()
         updated.forEach {
-            a.put(JSONObject().put("text", it.text).put("mood", it.mood).put("score", it.score).put("time", it.time).put("stickers", JSONArray(it.stickers)))
+            a.put(JSONObject().put("text", it.text).put("mood", it.mood).put("score", it.score).put("time", it.time).put("stickers", JSONArray(it.stickers)).put("mood2", it.mood2))
         }
         prefs.edit().putString("notes", a.toString()).apply()
     }
