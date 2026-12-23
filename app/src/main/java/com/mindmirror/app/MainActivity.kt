@@ -7,6 +7,7 @@ import androidx.activity.*
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.*
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
@@ -131,8 +132,8 @@ fun App() {
         detectHorizontalDragGestures(
             onDragStart = { drag = 0f },
             onDragEnd = {
-                // صفحات اليمين تُغلق بالسحب لليسار، وصفحات اليسار بالسحب لليمين
-                val toHome = if (tab == 2 || tab == 5) -drag else drag
+                // صفحات اليمين تُغلق بالسحب لليمين، وصفحات اليسار بالسحب لليسار
+                val toHome = if (tab == 2 || tab == 5) drag else -drag
                 if (toHome > 80.dp.toPx()) tab = 0
             }
         ) { _, amount -> drag += amount }
@@ -140,10 +141,10 @@ fun App() {
         AnimatedContent(targetState = tab, label = "page", transitionSpec = {
             val other = if (targetState == 0) initialState else targetState
             val side = if (other == 2 || other == 5) 1 else -1
-            if (targetState == 0)
-                fadeIn(tween(250)) togetherWith (slideOutHorizontally(tween(250)) { side * it / 3 } + fadeOut(tween(250)))
-            else
-                (slideInHorizontally(tween(250)) { side * it / 3 } + fadeIn(tween(250))) togetherWith fadeOut(tween(200))
+            val move = tween<androidx.compose.ui.unit.IntOffset>(180, easing = LinearOutSlowInEasing)
+            val enter = if (targetState == 0) fadeIn(tween(150))
+                else slideInHorizontally(move) { side * it / 12 } + fadeIn(tween(150))
+            enter togetherWith fadeOut(tween(90))
         }) { page -> CompositionLocalProvider(LocalTab provides page) {
             LazyColumn(
                 Modifier.fillMaxSize().padding(padding)
