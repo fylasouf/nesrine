@@ -119,7 +119,20 @@ fun Journal(notes: List<Note>, delete: (Note) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Title(tr("يومياتي", "My journal", "Mon journal"))
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text(tr("🔍 ابحث في ذكرياتك", "🔍 Search your memories", "🔍 Cherche dans tes souvenirs")) })
-        val found = notes.filter { it.text.contains(query, ignoreCase = true) }
+        val c = androidx.compose.ui.platform.LocalContext.current
+        OutlinedButton(onClick = {
+            val now = LocalDate.now()
+            android.app.DatePickerDialog(c, { _, y, m, d -> query = "$d/${m + 1}/$y" },
+                now.year, now.monthValue - 1, now.dayOfMonth).show()
+        }) { Text(tr("📅 ابحث بالتاريخ", "📅 Search by date", "📅 Chercher par date")) }
+        if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text(tr("عرض الكل", "Show all", "Tout afficher")) }
+        // نحول الأرقام العربية إلى أرقام إنجليزية
+        val q = query.map { if (it in '٠'..'٩') '0' + (it - '٠') else it }.joinToString("")
+        val found = notes.filter {
+            val d = it.date
+            it.text.contains(query, ignoreCase = true) ||
+                "${d.dayOfMonth}/${d.monthValue}/${d.year}".startsWith(q) || d.toString().startsWith(q)
+        }
         if (found.isEmpty()) Text(tr("لا توجد ملاحظات", "No notes", "Aucune note"))
         found.forEach { note ->
             Panel {
