@@ -1,7 +1,8 @@
 package com.mindmirror.app
 
+import android.Manifest
 import android.content.Context
-import android.content.Intent
+import android.os.Build
 import android.media.MediaPlayer
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.File
 
 object Player {
     private var media: MediaPlayer? = null
@@ -45,7 +47,7 @@ object Player {
         if (songs.isEmpty()) return
         media?.release()
         index = i.mod(songs.size)
-        media = try { MediaPlayer.create(c.applicationContext, Uri.parse(songs[index])) } catch (e: Exception) { null }
+        media = try { MediaPlayer.create(c.applicationContext, Uri.fromFile(File(songs[index]))) } catch (e: Exception) { null }
         media?.setOnCompletionListener { play(c, songs, index + 1) }
         media?.start()
         playing = media != null
@@ -64,11 +66,18 @@ object Player {
     }
 }
 
-fun songName(c: Context, song: String): String = try {
-    c.contentResolver.query(Uri.parse(song), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-        if (it.moveToFirst()) it.getString(0).substringBeforeLast('.').replace('_', ' ') else null
-    } ?: "أغنية"
-} catch (e: Exception) { "أغنية" }
+fun songName(song: String) = File(song).nameWithoutExtension.replace('_', ' ')
+
+// ننسخ الأغنية داخل التطبيق حتى تبقى محفوظة
+fun copySong(c: Context, uri: Uri): String? = try {
+    var name = "song_${System.currentTimeMillis()}.mp3"
+    c.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+        if (it.moveToFirst()) name = it.getString(0).replace('/', '_')
+    }
+    val file = File(File(c.filesDir, "music").apply { mkdirs() }, name)
+    c.contentResolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } }
+    file.absolutePath
+} catch (e: Exception) { null }
 
 @Composable
 fun Vinyl() {
@@ -117,20 +126,27 @@ fun PlayerButton(type: String, label: String, click: () -> Unit) {
 fun MusicBox() {
     val c = LocalContext.current
     var songs by remember {
-        mutableStateOf(settings(c).getString("songs", "")!!.lines().filter { it.isNotBlank() })
+        mutableStateOf(settings(c).getString("songs", "")!!.lines().filter { it.isNotBlank() && File(it).exists() })
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) {
-            uris.forEach { c.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            songs = uris.map { it.toString() }
+        val added = uris.mapNotNull { copySong(c, it) }
+        if (added.isNotEmpty()) {
+            songs = (songs + added).distinct()
             settings(c).edit().putString("songs", songs.joinToString("\n")).apply()
-            Player.play(c, songs, 0)
+            Player.play(c, songs, songs.indexOf(added.first()))
         }
     }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        picker.launch(arrayOf("audio/*"))
+    }
+    fun addSongs() = permission.launch(
+        if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO
+        else Manifest.permission.READ_EXTERNAL_STORAGE
+    )
     Column(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Vinyl()
         Text(
-            if (songs.isEmpty()) "اضغط زر التشغيل ثم اضغط مطولاً لتحديد الأغاني" else songName(c, songs[Player.index.mod(songs.size)]),
+            if (songs.isEmpty()) "اضغط زر التشغيل ثم اضغط مطولاً لتحديد الأغاني" else songName(songs[Player.index.mod(songs.size)]),
             color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
         )
@@ -138,10 +154,10 @@ fun MusicBox() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PlayerButton("prev", "السابق") { Player.play(c, songs, Player.index - 1) }
                 PlayerButton(if (Player.playing) "pause" else "play", "تشغيل أو إيقاف") {
-                    if (songs.isEmpty()) picker.launch(arrayOf("audio/*")) else Player.toggle(c, songs)
+                    if (songs.isEmpty()) addSongs() else Player.toggle(c, songs)
                 }
                 PlayerButton("next", "التالي") { Player.play(c, songs, Player.index + 1) }
-                PlayerButton("add", "إضافة أغاني") { picker.launch(arrayOf("audio/*")) }
+                PlayerButton("add", "إضافة أغاني") { addSongs() }
             }
         }
     }
@@ -170,6 +186,7 @@ fun HomeScreen(open: (Int) -> Unit) {
                 Pill("📖 يومياتي", Color(0xFFFFC83D), false, Color(0xFF2B1B00)) { open(2) }
                 Pill("🎯 أهدافي", Color(0xFFA507BC), true) { open(3) }
                 Pill("📊 إحصاءاتي", Color(0xFF3896F0), false) { open(5) }
+                Pill("⚙️ المزيد", Color(0xFF2E9C7A), true) { open(4) }
             }
         }
     }
