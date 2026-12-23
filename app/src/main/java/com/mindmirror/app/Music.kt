@@ -51,7 +51,7 @@ object Player {
         media?.setOnCompletionListener { play(c, songs, index + 1) }
         media?.start()
         playing = media != null
-        if (media == null) Toast.makeText(c, "تعذر تشغيل الملف، اضغط ➕ واختره من جديد", Toast.LENGTH_LONG).show()
+        if (media == null) Toast.makeText(c, tr("تعذر تشغيل الملف، اضغط ➕ واختره من جديد", "Could not play the file, add it again", "Lecture impossible, ajoute le fichier à nouveau"), Toast.LENGTH_LONG).show()
     }
 
     fun toggle(c: Context, songs: List<String>) {
@@ -146,18 +146,18 @@ fun MusicBox() {
     Column(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Vinyl()
         Text(
-            if (songs.isEmpty()) "اضغط زر التشغيل ثم اضغط مطولاً لتحديد الأغاني" else songName(songs[Player.index.mod(songs.size)]),
+            if (songs.isEmpty()) tr("اضغط زر التشغيل ثم اضغط مطولاً لتحديد الأغاني", "Press play, then long-press to select songs", "Appuie sur lecture puis reste appuyé pour choisir") else songName(songs[Player.index.mod(songs.size)]),
             color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
         )
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PlayerButton("prev", "السابق") { Player.play(c, songs, Player.index - 1) }
-                PlayerButton(if (Player.playing) "pause" else "play", "تشغيل أو إيقاف") {
+                PlayerButton("prev", tr("السابق", "Previous", "Précédent")) { Player.play(c, songs, Player.index - 1) }
+                PlayerButton(if (Player.playing) "pause" else "play", tr("تشغيل أو إيقاف", "Play or pause", "Lecture ou pause")) {
                     if (songs.isEmpty()) addSongs() else Player.toggle(c, songs)
                 }
-                PlayerButton("next", "التالي") { Player.play(c, songs, Player.index + 1) }
-                PlayerButton("add", "إضافة أغاني") { addSongs() }
+                PlayerButton("next", tr("التالي", "Next", "Suivant")) { Player.play(c, songs, Player.index + 1) }
+                PlayerButton("add", tr("إضافة أغاني", "Add songs", "Ajouter des chansons")) { addSongs() }
             }
         }
     }
@@ -182,11 +182,11 @@ fun HomeScreen(open: (Int) -> Unit) {
         Spacer(Modifier.height(12.dp))
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("✍️ اكتب يومك", Color(0xFFD10868), true) { open(1) }
-                Pill("📖 يومياتي", Color(0xFFFFC83D), false, Color(0xFF2B1B00)) { open(2) }
-                Pill("🎯 أهدافي", Color(0xFFA507BC), true) { open(3) }
-                Pill("📊 إحصاءاتي", Color(0xFF3896F0), false) { open(5) }
-                Pill("⚙️ المزيد", Color(0xFF2E9C7A), true) { open(4) }
+                Pill(tr("✍️ اكتب يومك", "✍️ Write your day", "✍️ Écris ta journée"), Color(0xFFD10868), true) { open(1) }
+                Pill(tr("📖 يومياتي", "📖 My journal", "📖 Mon journal"), Color(0xFFFFC83D), false, Color(0xFF2B1B00)) { open(2) }
+                Pill(tr("🎯 أهدافي", "🎯 My goals", "🎯 Mes objectifs"), Color(0xFFA507BC), true) { open(3) }
+                Pill(tr("📊 إحصاءاتي", "📊 My stats", "📊 Mes statistiques"), Color(0xFF3896F0), false) { open(5) }
+                Pill(tr("⚙️ المزيد", "⚙️ More", "⚙️ Plus"), Color(0xFF2E9C7A), true) { open(4) }
             }
         }
     }
