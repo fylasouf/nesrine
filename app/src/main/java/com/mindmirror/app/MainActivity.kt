@@ -6,6 +6,8 @@ import android.os.Bundle
 import androidx.activity.*
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -128,28 +130,39 @@ fun App() {
         var drag = 0f
         detectHorizontalDragGestures(
             onDragStart = { drag = 0f },
-            onDragEnd = { if (drag > 80.dp.toPx()) tab = 0 }
+            onDragEnd = {
+                // صفحات اليمين تُغلق بالسحب لليسار، وصفحات اليسار بالسحب لليمين
+                val toHome = if (tab == 2 || tab == 5) -drag else drag
+                if (toHome > 80.dp.toPx()) tab = 0
+            }
         ) { _, amount -> drag += amount }
     }) { padding ->
-        CompositionLocalProvider(LocalTab provides tab) { key(tab) {
+        AnimatedContent(targetState = tab, label = "page", transitionSpec = {
+            val other = if (targetState == 0) initialState else targetState
+            val side = if (other == 2 || other == 5) 1 else -1
+            if (targetState == 0)
+                fadeIn(tween(250)) togetherWith (slideOutHorizontally(tween(250)) { side * it / 3 } + fadeOut(tween(250)))
+            else
+                (slideInHorizontally(tween(250)) { side * it / 3 } + fadeIn(tween(250))) togetherWith fadeOut(tween(200))
+        }) { page -> CompositionLocalProvider(LocalTab provides page) {
             LazyColumn(
                 Modifier.fillMaxSize().padding(padding)
                     .background(
                         Brush.verticalGradient(
-                            if (tab == 0) {
+                            if (page == 0) {
                                 if (dark) listOf(Color(0xFF4A1F14), Color(0xFF4F1538), Color(0xFF1F2250))
                                 else listOf(Color(0xFF8E3B2A), Color(0xFF8F2A5E), Color(0xFF3E3A80))
                             } else {
                                 val base = if (dark) Color(0xFF101218) else Color.White
-                                listOf(lerp(base, screenColors[tab], 0.10f), lerp(base, screenColors[tab], 0.38f))
+                                listOf(lerp(base, screenColors[page], 0.10f), lerp(base, screenColors[page], 0.38f))
                             }
                         )
                     )
-                    .padding(horizontal = if (tab == 0) 0.dp else 16.dp),
+                    .padding(horizontal = if (page == 0) 0.dp else 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(vertical = 16.dp)
             ) {
-                when (tab) {
+                when (page) {
                     0 -> item { HomeScreen { tab = it } }
                     1 -> item { WriteScreen { save(listOf(it) + notes); saved = it; tab = 2 } }
                     2 -> item { Journal(notes) { save(notes - it) } }
